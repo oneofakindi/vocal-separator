@@ -48,9 +48,26 @@ export FFMPEG_PATH=/usr/bin/ffmpeg
 python run.py
 ```
 
-可选环境变量：`VS_DATA_DIR`（运行时数据目录，默认项目下 `.data/`）。
+可选环境变量：`VS_DATA_DIR`（运行时数据目录，默认项目下 `.data/`）、`VS_HOST` / `VS_PORT`（监听地址与端口，默认 `127.0.0.1:8765`）、`VS_OPEN_BROWSER=0`（禁止自动打开浏览器，容器/CI 用）。
 
 > 首次运行会下载 `htdemucs` 模型权重（约 80 MB），缓存在 `~/.cache/torch/hub/checkpoints/`。若 HuggingFace 不可达，Demucs 会自动回退到 `dl.fbaipublicfiles.com`。
+
+## 在 GitHub 上直接运行（Codespaces）
+
+仓库自带 `.devcontainer/devcontainer.json`，不用在本地装任何东西：
+
+1. 仓库页 → **Code** → **Codespaces** → **Create codespace on main**
+2. 首次创建自动执行 `postCreateCommand`：安装 ffmpeg、**CPU 版 torch**（避免无 GPU 环境拉取数 GB 的 CUDA 依赖）和项目依赖，约 3–5 分钟
+3. `postStartCommand` 自动启动服务，8765 端口自动转发并弹出预览页，界面即可使用
+
+容器差异由环境变量处理：`VS_HOST=0.0.0.0`（端口转发必需）、`VS_OPEN_BROWSER=0`（云端不开浏览器）、`FFMPEG_PATH` / `FFPROBE_PATH` 指向 `/usr/bin`。
+
+注意：
+
+- 首次分离会再下载约 80 MB 模型权重，属正常现象
+- Codespaces 免费额度为 2 核 CPU，3 分 14 秒的曲子纯 CPU 推理约 1–2 分钟（本机实测 78 秒）
+- 音频在 Codespace 容器内处理，不经过第三方分离网站；但 Codespace 本身是 GitHub 的云环境，介意文件上云的话仍建议本地运行
+- **GitHub Pages 无法运行本项目**（只托管静态页面，没有 Python 后端）。`docs/ci.yml.example` 是 Actions 自检示例（依赖安装、语法/导入检查、接口健康检查），同样**不提供常驻界面**；GitHub 要求凭据具备 `workflow` scope 才能推送 `.github/workflows/` 下的文件，故以示例形式提供，需要时复制为 `.github/workflows/ci.yml` 即可
 
 ## 工作原理
 
@@ -86,26 +103,23 @@ vocal-separator/
 │   ├── engine.py          # 分离流程编排与任务管理
 │   └── quality.py         # 质量指标与判定
 ├── static/                # 单页界面（无外部依赖）
+├── .devcontainer/         # Codespaces 一键环境
+├── docs/ci.yml.example    # CI 配置示例
 ├── requirements.txt
 └── README.md
 ```
 
-## 推送到 GitHub
+## 仓库与推送
 
-本地仓库已初始化并完成首次提交。关联远程后推送：
+已推送至 https://github.com/oneofakindi/vocal-separator 的 `main` 分支。
 
-```bash
-cd E:/workspace/demo/vocal-separator
-git remote add origin <你的仓库地址>
-git branch -M main
-git push -u origin main
-```
-
-若本机代理对 `github.com` 的 git 连接返回 502，可在推送时临时改用镜像：
+若本机代理对 `github.com` 的 git 连接返回 502，本仓库已在**仓库级**配置镜像重写，直接 `git push` / `git pull` 即可，无需每次手写 `-c url...`：
 
 ```bash
-git -c url."https://gh-proxy.com/https://github.com/".insteadOf="https://github.com/" push -u origin main
+git config --local --get-regexp '^url\.'   # 查看镜像配置
 ```
+
+GitHub 自 2021 年起不接受账号密码做 Git 操作，认证需使用 PAT 或 SSH 公钥。
 
 ## 说明
 
