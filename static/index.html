@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vocal Separator Studio · 伴奏分离工作台</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <rect x="1" y="1" width="38" height="38" rx="11" stroke="currentColor" stroke-width="1.5" opacity=".45"/>
+        <path d="M7 20h3m3-7v14m4-20v26m4-18v10m4-15v20m4-13v6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <h1>Vocal Separator Studio</h1>
+        <p>本地 AI 人声 / 伴奏分离 · Demucs htdemucs</p>
+      </div>
+    </div>
+    <div class="env-badge" id="envBadge"><span class="dot"></span><span id="envText">检测环境中…</span></div>
+  </header>
+
+  <main class="layout">
+    <section class="col-left">
+      <div class="card">
+        <div class="card-head"><h2>1 · 选择音频</h2><span class="hint" id="fileMeta">支持 mp3 / wav / flac / m4a</span></div>
+        <div class="dropzone" id="dropzone" tabindex="0">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 16V4m0 0L8 8m4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <strong>拖入音频文件，或点击选择</strong>
+          <span id="fileName">尚未选择文件</span>
+        </div>
+        <input type="file" id="fileInput" hidden accept=".mp3,.wav,.flac,.ogg,.m4a,.aac,.aiff,.wma">
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>2 · 分离参数</h2><span class="hint">默认即已验证的高品质配置</span></div>
+        <label class="field"><span>模型</span>
+          <select id="model"></select>
+        </label>
+        <div class="field-note">htdemucs 为已实测配置；_ft 更精细但更慢，mdx_extra_q 为量化模型。</div>
+        <label class="field"><span>输出音质</span>
+          <select id="bitrate"><option value="320">320 kbps（推荐）</option><option value="256">256 kbps</option><option value="192">192 kbps</option></select>
+        </label>
+        <details class="advanced">
+          <summary>高级设置</summary>
+          <label class="field"><span>Shifts（随机偏移次数，越高越稳越慢）</span>
+            <input type="number" id="shifts" min="0" max="10" value="1">
+          </label>
+          <label class="field"><span>Overlap（分段重叠率）</span>
+            <input type="number" id="overlap" min="0.05" max="0.95" step="0.05" value="0.25">
+          </label>
+          <label class="field"><span>随机种子（固定后结果可复现）</span>
+            <input type="number" id="seed" min="0" max="999999" value="0">
+          </label>
+          <label class="field"><span>计算设备</span>
+            <select id="device"><option value="cpu">CPU</option><option value="cuda">CUDA（需 GPU 版 torch）</option></select>
+          </label>
+          <label class="check"><input type="checkbox" id="keepStems"><span>保留中间 WAV 分轨（占空间）</span></label>
+        </details>
+        <button class="primary" id="startBtn" disabled>开始分离</button>
+      </div>
+
+      <div class="card" id="historyCard" hidden>
+        <div class="card-head"><h2>历史任务</h2></div>
+        <div id="historyList" class="history"></div>
+      </div>
+    </section>
+
+    <section class="col-right">
+      <div class="card progress-card" id="progressCard" hidden>
+        <div class="card-head"><h2>处理进度</h2><span class="phase" id="phaseText">准备中</span></div>
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="progress-num" id="progressNum">0%</div>
+        <pre class="logbox" id="logbox"></pre>
+      </div>
+
+      <div class="card result-card" id="resultCard" hidden>
+        <div class="card-head"><h2>分离结果</h2><span class="verdict" id="verdict">—</span></div>
+
+        <div class="players">
+          <div class="player"><label>原曲</label><audio id="audioOriginal" controls preload="none"></audio></div>
+          <div class="player accent"><label>纯伴奏 ★</label><audio id="audioInstrumental" controls preload="metadata"></audio></div>
+          <div class="player"><label>人声轨</label><audio id="audioVocals" controls preload="none"></audio></div>
+        </div>
+
+        <canvas id="wave" class="wave" height="120"></canvas>
+        <div class="wave-label">伴奏波形 · 点击可跳转播放</div>
+
+        <div class="metrics" id="metrics"></div>
+
+        <div class="downloads">
+          <a class="btn-download primary" id="dlInstrumental" download>下载伴奏 MP3</a>
+          <a class="btn-download" id="dlVocals" download>下载人声 MP3</a>
+        </div>
+      </div>
+
+      <div class="card empty-state" id="emptyState">
+        <svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M8 32h6m6-14v28m8-36v44m8-30v16m8-22v28m8-18v8m6-4h2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity=".5"/></svg>
+        <h3>等待任务</h3>
+        <p>选择音频并点击「开始分离」，结果会显示在这里。<br>整个过程在本机完成，音频不会上传到任何服务。</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>仅供个人学习与自用 · 请勿将分离结果用于公开传播或商业用途</footer>
+  <script src="/static/app.js"></script>
+</body>
+</html>
