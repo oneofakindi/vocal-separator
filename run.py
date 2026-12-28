@@ -1,7 +1,6 @@
 """一键启动：检查环境 -> 启动 uvicorn -> 打开浏览器。"""
 from __future__ import annotations
 
-import os
 import threading
 import webbrowser
 
@@ -10,10 +9,8 @@ import uvicorn
 from core import config
 from core.ffmpeg import find_executable
 
-# 云端/容器环境（Codespaces、CI）需监听 0.0.0.0 才能端口转发，且不应尝试打开浏览器
-HOST = os.getenv("VS_HOST", "127.0.0.1")
-PORT = int(os.getenv("VS_PORT", "8765"))
-OPEN_BROWSER = os.getenv("VS_OPEN_BROWSER", "1") != "0"
+HOST = "127.0.0.1"
+PORT = 8765
 
 
 def main() -> None:
@@ -28,8 +25,7 @@ def main() -> None:
     if ffmpeg is None:
         print("  [警告] 缺少 ffmpeg，分离功能不可用，但界面仍可打开。")
 
-    if OPEN_BROWSER:
-        threading.Timer(1.2, lambda: webbrowser.open(f"http://{HOST}:{PORT}")).start()
+    threading.Timer(1.2, lambda: webbrowser.open(f"http://{HOST}:{PORT}")).start()
     uvicorn.run("app:app", host=HOST, port=PORT, log_level="info")
 
 

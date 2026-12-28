@@ -1,9 +1,5 @@
 # Vocal Separator Studio
 
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/oneofakindi/vocal-separator)
-
-**在线使用**：[在 GitHub Codespaces 中打开 →](https://codespaces.new/oneofakindi/vocal-separator) — 不用装任何东西，浏览器里直接跑起完整界面，详见下方「在线使用」章节。
-
 本地 AI 人声 / 伴奏分离工作台。上传一首歌，得到**纯伴奏**与**人声**两条独立音轨，附带可复现的质量校验报告。全过程在本机完成，音频不会上传到任何外部服务。
 
 界面为浏览器单页（FastAPI + 原生 HTML/CSS/JS，无 CDN、无前端构建），分离引擎为 [Demucs](https://github.com/facebookresearch/demucs) 的 `htdemucs` 模型。
@@ -52,31 +48,9 @@ export FFMPEG_PATH=/usr/bin/ffmpeg
 python run.py
 ```
 
-可选环境变量：`VS_DATA_DIR`（运行时数据目录，默认项目下 `.data/`）、`VS_HOST` / `VS_PORT`（监听地址与端口，默认 `127.0.0.1:8765`）、`VS_OPEN_BROWSER=0`（禁止自动打开浏览器，容器/CI 用）。
+可选环境变量：`VS_DATA_DIR`（运行时数据目录，默认项目下 `.data/`）。
 
 > 首次运行会下载 `htdemucs` 模型权重（约 80 MB），缓存在 `~/.cache/torch/hub/checkpoints/`。若 HuggingFace 不可达，Demucs 会自动回退到 `dl.fbaipublicfiles.com`。
-
-## 在线使用（GitHub Codespaces）
-
-**访问链接**：https://codespaces.new/oneofakindi/vocal-separator （仓库地址 https://github.com/oneofakindi/vocal-separator）
-
-点开链接后按 **Create codespace**，后续全自动：
-
-1. 首次创建自动执行 `postCreateCommand`：安装 ffmpeg、**CPU 版 torch**（避免无 GPU 环境拉取数 GB 的 CUDA 依赖）和项目依赖，约 3–5 分钟
-2. `postStartCommand` 自动启动服务，8765 端口自动转发
-3. 在 **Ports** 面板点 8765 的「在浏览器中打开」（首次通常会自动弹出预览），即进入界面
-4. 拖拽上传音频 → 开始分离 → 试听原曲 / 伴奏 / 人声、查看质量指标并下载
-
-> GitHub 不提供常驻的公共访问地址：转发 URL 形如 `https://<codespace-name>-8765.app.github.dev`，随你的 codespace 生成、关闭后失效。所以上面的链接是**一键创建入口**，不是一个永远在线的站点。
-
-容器差异由环境变量处理：`VS_HOST=0.0.0.0`（端口转发必需）、`VS_OPEN_BROWSER=0`（云端不开浏览器）、`FFMPEG_PATH` / `FFPROBE_PATH` 指向 `/usr/bin`。
-
-注意：
-
-- 首次分离会再下载约 80 MB 模型权重，属正常现象
-- Codespaces 免费额度为 2 核 CPU，3 分 14 秒的曲子纯 CPU 推理约 1–2 分钟（本机实测 78 秒）
-- 音频在 Codespace 容器内处理，不经过第三方分离网站；但 Codespace 本身是 GitHub 的云环境，介意文件上云的话仍建议本地运行
-- **GitHub Pages 无法运行本项目**（只托管静态页面，没有 Python 后端）。`docs/ci.yml.example` 是 Actions 自检示例（依赖安装、语法/导入检查、接口健康检查），同样**不提供常驻界面**；GitHub 要求凭据具备 `workflow` scope 才能写入 `.github/workflows/` 下的文件，故以示例形式提供，需要时复制为 `.github/workflows/ci.yml` 即可
 
 ## 工作原理
 
@@ -112,8 +86,6 @@ vocal-separator/
 │   ├── engine.py          # 分离流程编排与任务管理
 │   └── quality.py         # 质量指标与判定
 ├── static/                # 单页界面（无外部依赖）
-├── .devcontainer/         # Codespaces 一键环境
-├── docs/ci.yml.example    # CI 配置示例
 ├── requirements.txt
 └── README.md
 ```
